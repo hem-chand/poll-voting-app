@@ -1,0 +1,180 @@
+<div class="poll-page">
+  <!-- Header -->
+  <header class="page-header">
+    <div class="logo-mark" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect x="2" y="14" width="6" height="16" rx="3" fill="url(#g1)"/>
+        <rect x="11" y="8" width="6" height="22" rx="3" fill="url(#g2)"/>
+        <rect x="20" y="2" width="6" height="28" rx="3" fill="url(#g1)"/>
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#8b5cf6"/>
+            <stop offset="1" stop-color="#ec4899"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#ec4899"/>
+            <stop offset="1" stop-color="#3b82f6"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <h1 class="page-title">PollVibe</h1>
+    <p class="page-subtitle">Create polls. Get votes. See results live.</p>
+  </header>
+
+  <!-- Create Poll Section -->
+  <section class="create-section glass-card" aria-labelledby="create-heading">
+    <div class="section-header">
+      <h2 id="create-heading" class="section-title">
+        <span class="icon" aria-hidden="true">✦</span>
+        Create a Poll
+      </h2>
+    </div>
+
+    @if (showSuccess()) {
+      <div class="success-toast" aria-live="polite">
+        <span class="toast-icon" aria-hidden="true">✓</span>
+        Poll created successfully!
+      </div>
+    }
+
+    <form [formGroup]="pollForm" (ngSubmit)="createPoll()">
+      <div class="form-group">
+        <label for="poll-question" class="form-label">Your question</label>
+        <input
+          id="poll-question"
+          type="text"
+          class="form-input"
+          placeholder="e.g. What's the best programming language?"
+          formControlName="question"
+          autocomplete="off"
+        />
+        @if (pollForm.controls.question.invalid && (pollForm.controls.question.dirty || pollForm.controls.question.touched)) {
+          <div class="error-message">Question is required.</div>
+        }
+      </div>
+
+      <fieldset class="options-fieldset" formArrayName="options">
+        <legend class="form-label">Answer options</legend>
+        @for (option of optionsFormArray.controls; track $index) {
+          <div class="option-row" [style.animation-delay]="$index * 60 + 'ms'">
+            <span class="option-number" aria-hidden="true">{{ $index + 1 }}</span>
+            <label for="option-{{$index}}" class="sr-only">Option {{ $index + 1 }}</label>
+            <div class="input-with-error">
+              <input
+                id="option-{{$index}}"
+                type="text"
+                class="form-input"
+                placeholder="Enter option {{ $index + 1 }}"
+                [formControlName]="$index"
+                autocomplete="off"
+              />
+              @if (option.invalid && (option.dirty || option.touched)) {
+                <div class="error-message">Option is required.</div>
+              }
+            </div>
+            @if (optionsFormArray.length > 2) {
+              <button
+                type="button"
+                class="btn-remove"
+                (click)="removeOption($index)"
+                aria-label="Remove option {{ $index + 1 }}"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            }
+          </div>
+        }
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="addOption()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add Option
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="pollForm.invalid || isCreating()"
+        >
+          @if (isCreating()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Creating...
+          } @else {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Create Poll
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Polls List -->
+  <section class="polls-section" aria-labelledby="polls-heading">
+    <h2 id="polls-heading" class="section-title polls-list-title">
+      <span class="icon" aria-hidden="true">🔥</span>
+      Live Polls
+      @if (polls().length > 0) {
+        <span class="badge">{{ polls().length }}</span>
+      }
+    </h2>
+
+    @if (polls().length === 0) {
+      <div class="empty-state glass-card">
+        <div class="empty-icon" aria-hidden="true">📊</div>
+        <p class="empty-title">No polls yet</p>
+        <p class="empty-desc">Create your first poll above and start collecting votes!</p>
+      </div>
+    }
+
+    <div class="polls-grid">
+      @for (poll of polls(); track poll.id; let i = $index) {
+        <article class="poll-card glass-card" [style.animation-delay]="i * 80 + 'ms'">
+          <div class="poll-card-header">
+            <h3 class="poll-question">{{ poll.question }}</h3>
+            <div class="vote-count-badge" aria-label="{{ getTotalVotes(poll) }} total votes">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM6 21v-2a4 4 0 0 1 4-4h1"/>
+              </svg>
+              {{ getTotalVotes(poll) }}
+            </div>
+          </div>
+
+          <fieldset class="poll-options" aria-label="Vote options for: {{ poll.question }}">
+            @for (option of poll.options; track $index; let j = $index) {
+              <button
+                type="button"
+                class="poll-option-btn"
+                (click)="vote(poll.id, j)"
+                aria-label="Vote for {{ option.voteOption }}, currently {{ option.voteCount }} votes"
+              >
+                <span class="option-bar-bg">
+                  <span
+                    class="option-bar-fill"
+                    [style.width.%]="getPercentage(option.voteCount, getTotalVotes(poll))"
+                    [style.background]="getBarColor(j)"
+                  ></span>
+                </span>
+                <span class="option-content">
+                  <span class="option-label">{{ option.voteOption }}</span>
+                  <span class="option-stats">
+                    <span class="option-votes">{{ option.voteCount }}</span>
+                    <span class="option-percent">{{ getPercentage(option.voteCount, getTotalVotes(poll)) }}%</span>
+                  </span>
+                </span>
+              </button>
+            }
+          </fieldset>
+        </article>
+      }
+    </div>
+  </section>
+</div>
